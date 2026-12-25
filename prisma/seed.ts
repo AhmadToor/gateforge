@@ -1,7 +1,8 @@
 import 'dotenv/config';
-import { createHash } from 'crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
+import * as argon2 from 'argon2';
+import { createHash } from 'crypto';
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -11,6 +12,14 @@ const prisma = new PrismaClient({ adapter });
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
+}
+async function hashPassword(plainPassword: string): Promise<string> {
+  return await argon2.hash(plainPassword, {
+    type: argon2.argon2id,
+    memoryCost: 65536, // 64 MiB
+    timeCost: 3,       // 3 iterations
+    parallelism: 4,    // 4 threads
+  });
 }
 
 const IDS = {
@@ -53,7 +62,6 @@ async function main() {
   const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000);
   const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-  // 1. Admins (replace passwordHash with Argon2/bcrypt hashes in real environments)
   await Promise.all([
     prisma.admin.upsert({
       where: { email: 'admin@gateway.local' },
@@ -61,8 +69,9 @@ async function main() {
       create: {
         id: IDS.admins.superAdmin,
         email: 'admin@gateway.local',
-        passwordHash: sha256('ChangeMe_SuperAdmin!123'),
+        passwordHash: await hashPassword('ChangeMe_SuperAdmin!123'),
         role: 'SUPER_ADMIN',
+        isActive: true,
       },
     }),
     prisma.admin.upsert({
@@ -71,7 +80,7 @@ async function main() {
       create: {
         id: IDS.admins.opsAdmin,
         email: 'ops@gateway.local',
-        passwordHash: sha256('ChangeMe_Ops!123'),
+        passwordHash: await hashPassword('ChangeMe_Ops!123'),
         role: 'OPS_READONLY',
       },
     }),
