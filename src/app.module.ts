@@ -6,6 +6,7 @@ import { envValidationSchema } from './config/env.validation';
 import { DatabaseModule } from './database/prisma.module';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
+import { ApiClientsModule } from './api-clients/api-clients.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { AuthModule } from './auth/auth.module';
     }),
     DatabaseModule,
     AdminModule,
+    ApiClientsModule,
   ],
   controllers: [AppController],
   providers: [AppService ],
